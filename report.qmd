@@ -26,3 +26,107 @@ Source: Wikipedia / promotional image used for educational purposes.
 The data used in this report comes from the Wikipedia page "List of The Sopranos episodes". 
 The report focuses on U.S. viewership numbers measured in millions of viewers.
 
+## Data
+
+The viewership data was manually collected from the Wikipedia page "List of The Sopranos episodes". 
+The numbers represent U.S. viewers in millions.
+
+```{r}
+library(tidyverse)
+
+viewership <- tibble::tribble(
+  ~season, ~episode, ~title, ~viewers_millions,
+  1, 1, "The Sopranos", 3.45,
+  1, 12, "Isabella", 4.19,
+  1, 13, "I Dream of Jeannie Cusamano", 5.22,
+  2, 1, "Guy Walks into a Psychiatrist's Office...", 7.64,
+  2, 2, "Do Not Resuscitate", 5.33,
+  2, 3, "Toodle-Fucking-Oo", 5.60,
+  2, 4, "Commendatori", 6.65,
+  2, 5, "Big Girls Don't Cry", 6.82,
+  2, 6, "The Happy Wanderer", 6.45,
+  2, 7, "D-Girl", 6.69,
+  2, 8, "Full Leather Jacket", 6.36,
+  2, 9, "From Where to Eternity", 6.90,
+  2, 10, "Bust Out", 6.49,
+  2, 11, "House Arrest", 6.71,
+  2, 12, "The Knight in White Satin Armor", 7.16,
+  2, 13, "Funhouse", 8.97
+)
+```
+
+## Basic statistics
+
+```{r}
+summary_stats <- viewership %>%
+  summarise(
+    number_of_episodes = n(),
+    average_viewership = mean(viewers_millions, na.rm = TRUE),
+    highest_viewership = max(viewers_millions, na.rm = TRUE),
+    lowest_viewership = min(viewers_millions, na.rm = TRUE)
+  )
+
+summary_stats
+```
+
+The dataset contains `r summary_stats$number_of_episodes` episodes with available viewership data. 
+The average viewership was `r round(summary_stats$average_viewership, 2)` million viewers. 
+The highest recorded viewership was `r round(summary_stats$highest_viewership, 2)` million viewers, while the lowest was `r round(summary_stats$lowest_viewership, 2)` million viewers.
+
+## Viewership over time
+
+```{r}
+viewership <- viewership %>%
+  mutate(episode_order = row_number())
+
+ggplot(viewership, aes(x = episode_order, y = viewers_millions)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Viewership of The Sopranos over time",
+    x = "Episode order",
+    y = "U.S. viewers (millions)"
+  ) +
+  theme_minimal()
+```
+
+## Season-to-season changes
+
+```{r}
+season_summary <- viewership %>%
+  group_by(season) %>%
+  summarise(
+    average_viewership = mean(viewers_millions, na.rm = TRUE)
+  ) %>%
+  mutate(
+    change_from_previous_season = average_viewership - lag(average_viewership)
+  )
+
+season_summary
+```
+
+```{r}
+ggplot(season_summary, aes(x = factor(season), y = change_from_previous_season)) +
+  geom_col() +
+  labs(
+    title = "Season-to-season change in average viewership",
+    x = "Season",
+    y = "Change in average viewership (millions)"
+  ) +
+  theme_minimal()
+```
+
+## Interpretation
+
+The viewership of *The Sopranos* changed between the available seasons. 
+In the selected data, the average viewership in season 1 was `r round(season_summary$average_viewership[season_summary$season == 1], 2)` million viewers. 
+In season 2, the average viewership was `r round(season_summary$average_viewership[season_summary$season == 2], 2)` million viewers.
+
+This means that the average viewership changed by `r round(season_summary$change_from_previous_season[season_summary$season == 2], 2)` million viewers between season 1 and season 2. 
+The graph suggests that the show gained a larger audience in season 2 compared with the available season 1 episodes.
+
+## AI use statement
+
+Minor help from ChatGPT was used to organize the structure of the report and prepare code examples. 
+The data collection, checking, final interpretation, rendering, and GitHub submission were completed by the student.
+
