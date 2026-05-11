@@ -1,0 +1,28 @@
+---
+title: "Viewership Report: The Sopranos"
+author: "Paweł Kazimiruk"
+format:
+  html:
+    toc: true
+    theme: cosmo
+    code-fold: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## Introduction
+
+*The Sopranos* is an American crime drama television series created by David Chase. 
+The series follows Tony Soprano, an Italian-American mobster, and shows both his criminal life and personal struggles.
+
+![A promotional image from *The Sopranos*](images/sopranos.jpg)
+
+Source: Wikipedia / promotional image used for educational purposes.
+
+## Data source
+
+The data used in this report comes from the Wikipedia page "List of The Sopranos episodes". 
+The report focuses on U.S. viewership numbers measured in millions of viewers.
+
