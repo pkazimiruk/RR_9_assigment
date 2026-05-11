@@ -1,5 +1,5 @@
 ---
-title: "Viewership Report: The Sopranos"
+title: "Is Somebody Watching It?: The analysis of The Sopranos"
 author: "Paweł Kazimiruk"
 format:
   html:
@@ -17,9 +17,9 @@ execute:
 *The Sopranos* is an American crime drama television series created by David Chase. 
 The series follows Tony Soprano, an Italian-American mobster, and shows both his criminal life and personal struggles.
 
-![A promotional image from *The Sopranos*](images/sopranos.jpg)
+![A scene from S2E13 of *The Sopranos*](images/sopranos.jpg)
 
-Source: Wikipedia / promotional image used for educational purposes.
+Source: [Rolling Stone Germany](https://www.rollingstone.de/sopranos-letzte-folge-diner-2706191/)
 
 ## Data source
 
@@ -28,105 +28,126 @@ The report focuses on U.S. viewership numbers measured in millions of viewers.
 
 ## Data
 
-The viewership data was manually collected from the Wikipedia page "List of The Sopranos episodes". 
-The numbers represent U.S. viewers in millions.
+The viewership data was collected from the Wikipedia page "List of The Sopranos episodes".  
+Season 1 is incomplete in the source table, so it was excluded from the season-level calculations and trend graph.
 
 ```{r}
 library(tidyverse)
+library(knitr)
 
-viewership <- tibble::tribble(
-  ~season, ~episode, ~title, ~viewers_millions,
-  1, 1, "The Sopranos", 3.45,
-  1, 12, "Isabella", 4.19,
-  1, 13, "I Dream of Jeannie Cusamano", 5.22,
-  2, 1, "Guy Walks into a Psychiatrist's Office...", 7.64,
-  2, 2, "Do Not Resuscitate", 5.33,
-  2, 3, "Toodle-Fucking-Oo", 5.60,
-  2, 4, "Commendatori", 6.65,
-  2, 5, "Big Girls Don't Cry", 6.82,
-  2, 6, "The Happy Wanderer", 6.45,
-  2, 7, "D-Girl", 6.69,
-  2, 8, "Full Leather Jacket", 6.36,
-  2, 9, "From Where to Eternity", 6.90,
-  2, 10, "Bust Out", 6.49,
-  2, 11, "House Arrest", 6.71,
-  2, 12, "The Knight in White Satin Armor", 7.16,
-  2, 13, "Funhouse", 8.97
+season_ratings <- tibble::tribble(
+  ~season, ~average_viewership,
+  "2", 6.62,
+  "3", 8.87,
+  "4", 10.99,
+  "5", 9.80,
+  "6A", 8.64,
+  "6B", 7.73
+)
+
+last_season <- tibble::tribble(
+  ~episode, ~viewers_millions,
+  1, 7.66,
+  2, 7.42,
+  3, 6.85,
+  4, 6.76,
+  5, 7.16,
+  6, 6.49,
+  7, 7.34,
+  8, 8.02,
+  9, 11.90
 )
 ```
 
 ## Basic statistics
 
 ```{r}
-summary_stats <- viewership %>%
-  summarise(
-    number_of_episodes = n(),
-    average_viewership = mean(viewers_millions, na.rm = TRUE),
-    highest_viewership = max(viewers_millions, na.rm = TRUE),
-    lowest_viewership = min(viewers_millions, na.rm = TRUE)
+basic_stats <- tibble::tibble(
+  Statistic = c(
+    "Number of seasons / parts",
+    "Highest average viewership",
+    "Lowest average viewership",
+    "Overall average season viewership"
+  ),
+  Value = c(
+    nrow(season_ratings),
+    paste0(max(season_ratings$average_viewership), " million"),
+    paste0(min(season_ratings$average_viewership), " million"),
+    paste0(round(mean(season_ratings$average_viewership), 2), " million")
   )
+)
 
-summary_stats
+kable(
+  basic_stats,
+  caption = "Basic statistics based on average U.S. viewership by season"
+)
 ```
 
-The dataset contains `r summary_stats$number_of_episodes` episodes with available viewership data. 
-The average viewership was `r round(summary_stats$average_viewership, 2)` million viewers. 
-The highest recorded viewership was `r round(summary_stats$highest_viewership, 2)` million viewers, while the lowest was `r round(summary_stats$lowest_viewership, 2)` million viewers.
-
-## Viewership over time
+### Average viewership by season
 
 ```{r}
-viewership <- viewership %>%
-  mutate(episode_order = row_number())
+kable(
+  season_ratings,
+  col.names = c("Season", "Average U.S. viewers (millions)"),
+  caption = "Average viewership of The Sopranos by season"
+)
+```
 
-ggplot(viewership, aes(x = episode_order, y = viewers_millions)) +
-  geom_line() +
-  geom_point() +
+## Average viewership over time
+
+```{r}
+season_ratings_complete <- season_ratings %>%
+  filter(season != "1") %>%
+  mutate(season = factor(season, levels = c("2", "3", "4", "5", "6A", "6B")))
+
+ggplot(season_ratings_complete, aes(x = season, y = average_viewership, group = 1)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
   labs(
-    title = "Viewership of The Sopranos over time",
-    x = "Episode order",
-    y = "U.S. viewers (millions)"
+    title = "Average viewership of The Sopranos by season",
+    subtitle = "Season 1 was excluded because the available viewership data is incomplete",
+    x = "Season",
+    y = "Average U.S. viewers (millions)"
   ) +
   theme_minimal()
 ```
 
-## Season-to-season changes
+Season 1 was excluded from this graph because the source table does not provide complete viewership data for all episodes.  
+The graph shows that average viewership increased from season 2 to season 4, before gradually decreasing in seasons 5, 6A and 6B.
+
+## Episode-to-episode changes in the final season
 
 ```{r}
-season_summary <- viewership %>%
-  group_by(season) %>%
-  summarise(
-    average_viewership = mean(viewers_millions, na.rm = TRUE)
-  ) %>%
+last_season_changes <- last_season %>%
   mutate(
-    change_from_previous_season = average_viewership - lag(average_viewership)
+    change_from_previous_episode = viewers_millions - lag(viewers_millions)
   )
 
-season_summary
-```
-
-```{r}
-ggplot(season_summary, aes(x = factor(season), y = change_from_previous_season)) +
+ggplot(last_season_changes, aes(x = episode, y = change_from_previous_episode)) +
   geom_col() +
   labs(
-    title = "Season-to-season change in average viewership",
-    x = "Season",
-    y = "Change in average viewership (millions)"
+    title = "Episode-to-episode changes in viewership in the final season",
+    subtitle = "Based on season 6B of The Sopranos",
+    x = "Episode",
+    y = "Change in U.S. viewers (millions)"
   ) +
   theme_minimal()
 ```
+
+In the final season, the largest increase in viewership happened between episodes 8 and 9, when viewership increased by `r round(last_season_changes$change_from_previous_episode[9], 2)` million viewers.  
+The largest decrease happened between episodes `r last_season_changes$episode[which.min(last_season_changes$change_from_previous_episode)] - 1` and `r last_season_changes$episode[which.min(last_season_changes$change_from_previous_episode)]`, when viewership decreased by `r abs(round(min(last_season_changes$change_from_previous_episode, na.rm = TRUE), 2))` million viewers.
 
 ## Interpretation
 
-The viewership of *The Sopranos* changed between the available seasons. 
-In the selected data, the average viewership in season 1 was `r round(season_summary$average_viewership[season_summary$season == 1], 2)` million viewers. 
-In season 2, the average viewership was `r round(season_summary$average_viewership[season_summary$season == 2], 2)` million viewers.
+The average viewership of *The Sopranos* reached its highest level in season `r season_ratings$season[which.max(season_ratings$average_viewership)]`, with `r max(season_ratings$average_viewership)` million viewers.  
+After that point, the average viewership gradually decreased. Season 5 had an average of `r season_ratings$average_viewership[season_ratings$season == "5"]` million viewers, while season 6B had an average of `r season_ratings$average_viewership[season_ratings$season == "6B"]` million viewers.
 
-This means that the average viewership changed by `r round(season_summary$change_from_previous_season[season_summary$season == 2], 2)` million viewers between season 1 and season 2. 
-The graph suggests that the show gained a larger audience in season 2 compared with the available season 1 episodes.
+The average viewership decreased by `r round(season_ratings$average_viewership[season_ratings$season == "5"] - season_ratings$average_viewership[season_ratings$season == "6B"], 2)` million viewers between season 5 and season 6B.
+
+The final season also shows a clear late increase in audience interest. Viewership increased from `r last_season$viewers_millions[last_season$episode == 8]` million viewers in episode 8 to `r last_season$viewers_millions[last_season$episode == 9]` million viewers in the finale (increased by `r round(last_season$viewers_millions[last_season$episode == 9] - last_season$viewers_millions[last_season$episode == 8], 2)` million viewers).
 
 ## AI use statement
 
 Minor help from ChatGPT was used to organize the structure of the report and prepare code examples. 
-The data collection, checking, final interpretation, rendering, and GitHub submission were completed by the student.
+The data checking, final interpretation, rendering, and GitHub submission were completed by the student.
 
